@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>আয় করুন (AyKorun) - অনলাইন টাস্ক ও ইনকাম প্ল্যাটফর্ম</title>
+  <meta name="description" content="আয় করুন ওয়েবসাইটে টাস্ক কমপ্লিট করে ব্যালেন্স যুক্ত করুন এবং বিকাশ, নগদ ও রকেটের মাধ্যমে ডিপোজিট ও উইড্রো পরিচালনা করুন।" />
+  <meta name="keywords" content="আয় করুন, AyKorun, টাকা ইনকাম, online income Bangladesh, micro task" />
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f4f6fb; color: #111827; }
+    header { background: #0f766e; color: #fff; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .container { max-width: 960px; margin: 20px auto; padding: 0 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .card { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .btn { background: #0f766e; color: #fff; border: none; padding: 10px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .btn.secondary { background: #334155; }
+    .row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e5e7eb; gap: 12px; }
+    input, select { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; width: 100%; box-sizing: border-box; margin-bottom: 8px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div><strong>আয় করুন (AyKorun)</strong></div>
+    <button class="btn secondary" onclick="toggleAdmin()">অ্যাডমিন প্যানেল</button>
+  </header>
+
+  <main class="container">
+    <div id="noticeBox" class="card" style="margin-bottom:16px; background:#ecfdf5; border:1px solid #a7f3d0;"></div>
+
+    <section class="grid">
+      <div class="card"><div>বর্তমান ব্যালেন্স</div><h2 id="balanceText">৳0</h2></div>
+      <div class="card"><div>মোট আয়</div><h2 id="earnedText">৳0</h2></div>
+      <div class="card"><div>মোট ডিপোজিট</div><h2 id="depositText">৳0</h2></div>
+      <div class="card"><div>মোট উইড্রো</div><h2 id="withdrawText">৳0</h2></div>
+    </section>
+
+    <section class="card" style="margin-bottom:20px;">
+      <h3>টাস্কসমূহ</h3>
+      <div id="taskList"></div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h3>ডিপোজিট</h3>
+        <select id="depMethod"><option>বিকাশ</option><option>নগদ</option><option>রকেট</option></select>
+        <input id="depAmount" type="number" placeholder="টাকার পরিমাণ (৳)" />
+        <input id="depTrx" type="text" placeholder="TrxID লিখুন" />
+        <button class="btn" onclick="submitDeposit()">ডিপোজিট রিকোয়েস্ট পাঠান</button>
+      </div>
+      <div class="card">
+        <h3>উইড্রো</h3>
+        <select id="wdMethod"><option>বিকাশ</option><option>নগদ</option><option>রকেট</option></select>
+        <input id="wdNumber" type="text" placeholder="আপনার নম্বর" />
+        <input id="wdAmount" type="number" placeholder="টাকার পরিমাণ (৳)" />
+        <button class="btn" onclick="submitWithdraw()">উইড্রো রিকোয়েস্ট পাঠান</button>
+      </div>
+    </section>
+
+    <section id="adminPanel" class="card hidden" style="margin-top:20px; border:2px solid #0f766e;">
+      <h3>অ্যাডমিন প্যানেল</h3>
+      <div id="adminBody"></div>
+    </section>
+  </main>
+
+  <script>
+    const ADMIN_PASS = "admin123";
+    let state = JSON.parse(localStorage.getItem("aykorun_state") || "null") || {
+      balance: 0, earned: 0, deposited: 0, withdrawn: 0,
+      notice: "স্বাগতম! টাস্ক কমপ্লিট করে ব্যালেন্স যুক্ত করুন।",
+      tasks: [
+        { id: 1, title: "বিজ্ঞাপন ভিজিট করুন", reward: 15 },
+        { id: 2, title: "সার্ভে ফর্ম পূরণ করুন", reward: 25 }
+      ],
+      deposits: [],
+      withdraws: []
+    };
+    let isAdmin = false;
+
+    function save() {
+      localStorage.setItem("aykorun_state", JSON.stringify(state));
+      render();
+    }
+
+    function render() {
+      document.getElementById("noticeBox").textContent = state.notice;
+      document.getElementById("balanceText").textContent = "৳" + state.balance;
+      document.getElementById("earnedText").textContent = "৳" + state.earned;
+      document.getElementById("depositText").textContent = "৳" + state.deposited;
+      document.getElementById("withdrawText").textContent = "৳" + state.withdraws.filter(w => w.status === "Approved").reduce((s, w) => s + w.amount, 0);
+
+      const taskList = document.getElementById("taskList");
+      taskList.innerHTML = state.tasks.map(t => `
+        <div class="row">
+          <div><strong>${t.title}</strong> — ৳${t.reward}</div>
+          <button class="btn" onclick="completeTask(${t.id}, this)">কমপ্লিট করুন</button>
+        </div>
+      `).join("");
+
+      const adminPanel = document.getElementById("adminPanel");
+      adminPanel.classList.toggle("hidden", !isAdmin);
+      if (isAdmin) renderAdmin();
+    }
+
+    function completeTask(id, btn) {
+      const task = state.tasks.find(t => t.id === id);
+      if (!task) return;
+      btn.disabled = true;
+      btn.textContent = "যাচাই হচ্ছে (3s)...";
+      setTimeout(() => {
+        state.balance += task.reward;
+        state.earned += task.reward;
+        save();
+      }, 3000);
+    }
+
+    function submitDeposit() {
+      const amount = Number(document.getElementById("depAmount").value);
+      const trx = document.getElementById("depTrx").value.trim();
+      const method = document.getElementById("depMethod").value;
+      if (!amount || amount <= 0 || !trx) return alert("সঠিক পরিমাণ ও TrxID দিন।");
+      state.deposits.push({ id: Date.now(), method, amount, trx, status: "Pending" });
+      document.getElementById("depAmount").value = "";
+      document.getElementById("depTrx").value = "";
+      save();
+      alert("ডিপোজিট রিকোয়েস্ট অ্যাডমিনের কাছে পাঠানো হয়েছে।");
+    }
+
+    function submitWithdraw() {
+      const amount = Number(document.getElementById("wdAmount").value);
+      const number = document.getElementById("wdNumber").value.trim();
+      const method = document.getElementById("wdMethod").value;
+      if (!amount || amount <= 0 || !number) return alert("সঠিক তথ্য দিন।");
+      if (amount > state.balance) return alert("পর্যাপ্ত ব্যালেন্স নেই।");
+      state.balance -= amount;
+      state.withdraws.push({ id: Date.now(), method, number, amount, status: "Pending" });
+      document.getElementById("wdAmount").value = "";
+      document.getElementById("wdNumber").value = "";
+      save();
+      alert("উইড্রো রিকোয়েস্ট পাঠানো হয়েছে।");
+    }
+
+    function toggleAdmin() {
+      if (isAdmin) { isAdmin = false; render(); return; }
+      const pass = prompt("অ্যাডমিন পাসওয়ার্ড দিন:");
+      if (pass === ADMIN_PASS) { isAdmin = true; render(); }
+      else alert("ভুল পাসওয়ার্ড।");
+    }
+
+    function renderAdmin() {
+      const body = document.getElementById("adminBody");
+      body.innerHTML = `
+        <h4>ডিপোজিট রিকোয়েস্ট</h4>
+        ${state.deposits.map(d => `
+          <div class="row">
+            <span>${d.method} - ৳${d.amount} (${d.trx}) [${d.status}]</span>
+            ${d.status === "Pending" ? `<button class="btn" onclick="approveDep(${d.id})">Approve</button>` : ""}
+          </div>
+        `).join("") || "<p>কোনো রিকোয়েস্ট নেই</p>"}
+        <h4>উইড্রো রিকোয়েস্ট</h4>
+        ${state.withdraws.map(w => `
+          <div class="row">
+            <span>${w.method} ${w.number} - ৳${w.amount} [${w.status}]</span>
+            ${w.status === "Pending" ? `<button class="btn" onclick="approveWd(${w.id})">Approve</button>` : ""}
+          </div>
+        `).join("") || "<p>কোনো রিকোয়েস্ট নেই</p>"}
+        <h4>নতুন টাস্ক যুক্ত করুন</h4>
+        <input id="newTaskTitle" placeholder="টাস্কের নাম" />
+        <input id="newTaskReward" type="number" placeholder="পুরস্কার (৳)" />
+        <button class="btn" onclick="addTask()">টাস্ক যোগ করুন</button>
+      `;
+    }
+
+    function approveDep(id) {
+      const d = state.deposits.find(x => x.id === id);
+      if (!d || d.status !== "Pending") return;
+      d.status = "Approved";
+      state.balance += d.amount;
+      state.deposited += d.amount;
+      save();
+    }
+
+    function approveWd(id) {
+      const w = state.withdraws.find(x => x.id === id);
+      if (!w || w.status !== "Pending") return;
+      w.status = "Approved";
+      save();
+    }
+
+    function addTask() {
+      const title = document.getElementById("newTaskTitle").value.trim();
+      const reward = Number(document.getElementById("newTaskReward").value);
+      if (!title || !reward) return;
+      state.tasks.push({ id: Date.now(), title, reward });
+      save();
+    }
+
+    render();
+  </script>
+</body>
+</html>
