@@ -297,9 +297,40 @@
       <section class="panel" id="panel-wallet">
         <h3 style="margin-top:0">ডিপোজিট রিকোয়েস্ট</h3>
         <select id="depMethod">
-          <option>বিকাশ</option>
-          <option>নগদ</option>
-          <option>রকেট</option>
+          <option value="বিকাশ">বিকাশ</option>
+          <section class="panel" id="panel-wallet">
+  <h3 style="margin-top:0">ডিপোজিট রিকোয়েস্ট (আমাদের নম্বরে পাঠান)</h3>
+  <select id="depMethod" onchange="updateDepositNumber()">
+    <option value="বিকাশ">বিকাশ</option>
+    <option value="নগদ">নগদ</option>
+    <option value="রকেট">রকেট</option>
+  </select>
+
+  <div id="depNumberBox" style="background:#f0fdf4;border:1px solid #86efac;border-radius:12px;padding:12px;margin:10px 0;font-size:14px;">
+    <div id="depNumberLabel" style="color:#065f46;font-weight:700;">বিকাশ নম্বর (Personal / Send Money):</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;">
+      <strong id="depAdminNumber" style="font-size:17px;letter-spacing:0.5px;">01700000000</strong>
+      <button type="button" class="btn secondary" style="padding:6px 10px;font-size:12px;" onclick="copyDepositNumber()">কপি</button>
+    </div>
+  </div>
+
+  <input id="depTrx" placeholder="Transaction ID" />
+  <input id="depAmount" type="number" placeholder="টাকার পরিমাণ (৳)" />
+  <button class="btn" onclick="submitDeposit()">ডিপোজিট জমা দিন</button>
+
+  <hr style="margin:20px 0;border:none;border-top:1px solid var(--border)" />
+
+  <h3>উইড্রো রিকোয়েস্ট (আপনার নম্বর দিন)</h3>
+  <select id="wdMethod">
+    <option value="বিকাশ">বিকাশ</option>
+    <option value="নগদ">নগদ</option>
+    <option value="রকেট">রকেট</option>
+  </select>
+  <input id="wdNumber" placeholder="ব্যবহারকারীর অ্যাকাউন্ট নম্বর (যেখানে টাকা পাবেন)" />
+  <input id="wdAmount" type="number" placeholder="টাকার পরিমাণ (সর্বনিম্ন ৫০)" />
+  <button class="btn" onclick="submitWithdraw()">উইড্রো অনুরোধ করুন</button>
+          </section>
+          
         </select>
         <input id="depTrx" placeholder="Transaction ID" />
         <input id="depAmount" type="number" placeholder="টাকার পরিমাণ (৳)" />
